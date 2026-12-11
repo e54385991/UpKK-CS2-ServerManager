@@ -1,11 +1,11 @@
 "use client";
 
 import { recoveryMessages } from "@/i18n/recovery-messages";
-import { useLocale } from "next-intl";
+import { useRecoveryLocale } from "@/i18n/use-recovery-locale";
 import { RecoveryView } from "@/shared/ui/recovery-view";
 
 export default function ErrorPage({ retry }: { retry: () => void }) {
-  const messages = recoveryMessages[useLocale()];
+  const messages = recoveryMessages[useRecoveryLocale()];
   return (
     <RecoveryView
       title={messages.errorTitle}

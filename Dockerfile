@@ -1,7 +1,7 @@
 # Pin the latest stable Python 3.15 patch release and its multi-arch digest.
 # Native extensions without cp315 musllinux wheels build in a separate stage.
-FROM ghcr.io/astral-sh/uv:0.13.10-alpine@sha256:a043a56ce23ba1e19f6827df172ac3f36432cb666f75c10945f9154606799ee0 AS uv
-FROM python:3.15.2-alpine3.24@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd AS python
+FROM ghcr.io/astral-sh/uv:0.13.14-alpine@sha256:c03f7c448b1ca14024513f19292e08bda9e155a016df999093ec11681738d4ea AS uv
+FROM python:3.15.3-alpine3.25@sha256:48c53a5a356e3f955049f568808a1497e3d2fed2db1f792b6525218e3bf7d8c7 AS python
 
 RUN apk upgrade --no-cache \
     && apk add --no-cache libstdc++

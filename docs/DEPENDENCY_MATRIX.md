@@ -6,24 +6,77 @@ Python 依赖约束由 `pyproject.toml` 声明，解析结果由 `uv.lock` 锁�
 
 | 类别 | 当前基线 | 维护方式 |
 | --- | --- | --- |
-| Python | 最低 3.15；开发 / CI / Docker 统一 3.15.2 正式版、普通 GIL | `.python-version`、Docker 精确版本及摘要、`pyproject.toml` 与带哈希生产导出同步 |
-| uv | Docker `0.13.10-alpine`（digest 钉死） | 只用于镜像构建，运行镜像不保留 uv |
-| FastAPI / Starlette | `>=0.165.0` / `>=1.10.0` | 保持上游兼容约束 |
-| SQLAlchemy / SQLModel | `>=2.1.9` / `>=0.0.50` | PostgreSQL 主路径，短事务 |
-| PostgreSQL | Compose `18.7-alpine` | 健康检查后启动，Alembic 自动升级 |
-| Redis | Compose `8.12.0-alpine3.23` | 保持 Redis 7 协议兼容，pipeline/MGET |
+| Python | 最低 3.15；开发 / CI / Docker 统一 3.15.3 正式版、普通 GIL | `.python-version`、Docker 精确版本及摘要、`pyproject.toml` 与带哈希生产导出同步 |
+| uv | Docker `0.13.14-alpine`（digest 钉死） | 只用于镜像构建，运行镜像不保留 uv |
+| FastAPI / Starlette | `>=0.167.0` / `>=1.10.0` | 保持上游兼容约束 |
+| SQLAlchemy / SQLModel | `>=2.1.10` / `>=0.0.50` | PostgreSQL 主路径，短事务 |
+| PostgreSQL | Compose `18.7-alpine3.25` | 健康检查后启动，Alembic 自动升级 |
+| Redis | Compose `8.12.2-alpine3.23` | 保持 Redis 7 协议兼容，pipeline/MGET |
 | Caddy | Compose `2.11.9-alpine`（digest 钉死） | 仅 `--profile edge` / 1Panel 公网入口 |
-| HTTP | 生产 `httpx>=0.28.1` | 应用级共享 transport |
-| Starlette 测试客户端 | `httpx2>=2.16.2`（开发） | 仅用于测试兼容层 |
-| SSH | `asyncssh>=2.24.1` | 显式 lease 和连接池 |
-| Node.js | 26 LTS（Docker / CI `26.13.1`） | 前端镜像固定 Alpine 3.24 多架构摘要 |
-| npm | `11.21.3` | `frontend/package.json#packageManager` 为 Docker / CI 共用版本来源；npm 12.2.3 在读取 Tailwind wasm tarball 时触发 `EALLOWREMOTE` |
-| 前端控制台 | Next.js 16.4.6、React 19.3.1、next-intl 4.16.2 | `frontend/package-lock.json`，TypeScript 6.0.3、ESLint 9.39.5 |
+| HTTP | 生产 `httpx>=0.29.0` | 应用级共享 transport |
+| Starlette 测试客户端 | `httpx2>=2.18.1`（开发） | 仅用于测试兼容层 |
+| SSH | `asyncssh>=2.24.2` | 显式 lease 和连接池 |
+| Node.js | 26 LTS（Docker / CI `26.15.0`） | 前端镜像固定 Alpine 3.25 多架构摘要 |
+| npm | `12.2.3` | `frontend/package.json#packageManager` 为 Docker / CI 共用版本来源 |
+| 前端控制台 | Next.js 16.5.1、React 19.3.1、next-intl 4.17.2 | `frontend/package-lock.json`，TypeScript 6.0.3、ESLint 9.39.5 |
 
-关键安全包当前下限为 `boto3>=1.44.12`、`cryptography>=50.0.2`、`webauthn>=3.0.1`。Dependabot 每周检查
+关键安全包当前下限为 `boto3>=1.44.23`、`cryptography>=51.0.1`、`webauthn>=3.0.1`。Dependabot 每周检查
 uv、npm（`frontend/`）、两个 Dockerfile、Docker Compose 和 GitHub Actions；补丁/次版本合并分组，主版本单独 PR。TypeScript 7 超出 `typescript-eslint` 当前支持范围；ESLint 10 超出 React、import 和 JSX accessibility 插件声明的 peer 支持范围，因此两项主版本仍保持忽略；架构检查使用 `grimp>=3.20,<4.0.0` 与 `import-linter>=2.17,<3.0.0`。
 
-SQLModel `0.0.45` 起默认把普通 `datetime` 映射为要求带时区的 `UTCDateTime`（`TIMESTAMP WITH TIME ZONE`）。现有 Alembic schema 把这些列存为 naive UTC 的 `TIMESTAMP WITHOUT TIME ZONE`，因此表模型里的普通 `datetime` 字段都显式声明 `sa_type=DateTime(timezone=False)`，需要带时区的列继续使用 `sa_column=Column(DateTime(timezone=True))` 并配套迁移；`tests/test_postgresql_migrations.py` 会拒绝任何隐式 `UTCDateTime` 列并锁定带时区列清单。SQLModel 0.0.48 已放宽到 `SQLAlchemy<2.2.0`，当前锁定 SQLAlchemy 2.1.9；保留现有时区映射与 Alembic schema。
+SQLModel `0.0.45` 起默认把普通 `datetime` 映射为要求带时区的 `UTCDateTime`（`TIMESTAMP WITH TIME ZONE`）。现有 Alembic schema 把这些列存为 naive UTC 的 `TIMESTAMP WITHOUT TIME ZONE`，因此表模型里的普通 `datetime` 字段都显式声明 `sa_type=DateTime(timezone=False)`，需要带时区的列继续使用 `sa_column=Column(DateTime(timezone=True))` 并配套迁移；`tests/test_postgresql_migrations.py` 会拒绝任何隐式 `UTCDateTime` 列并锁定带时区列清单。SQLModel 0.0.48 已放宽到 `SQLAlchemy<2.2.0`，当前锁定 SQLAlchemy 2.1.10；保留现有时区映射与 Alembic schema。
+
+## 全仓库稳定依赖更新（2026-12-11）
+
+重新查询 PyPI、npm、Node.js 官方发布清单、GitHub Releases / tags 和官方容器 registry。
+Python 更新到 [CPython 3.15.3](https://www.python.org/downloads/release/python-3153/) 正式版、
+普通 GIL，前端使用 [Node.js 26.15.0 LTS](https://nodejs.org/dist/index.json)；Docker 与 CI 的
+[uv 更新到 0.13.14](https://github.com/astral-sh/uv/releases/tag/0.13.14)。uv 0.13.14 内置的
+受管 Python 清单早于 CPython 3.15.3，仓库根目录的 `uv.toml` 因此把
+`python-downloads-json-url` 固定到包含 3.15.3 的官方 uv 清单提交，让干净环境中的
+`uv python install` / `uv run --python 3.15.3` 仍可下载；后续 uv 版本内置该清单后可删除。
+Python、Node 和 PostgreSQL 官方镜像同步到 Alpine 3.25，并重新固定包含 Linux amd64 / arm64
+的多架构摘要。
+
+- Python 正常执行 `uv lock --upgrade`，更新 34 个锁定包，包括 FastAPI 0.167.0、
+  Uvicorn 0.56.0、SQLAlchemy 2.1.10、psycopg 3.3.10、Pydantic Settings 2.16.4、
+  AsyncSSH 2.24.2、bcrypt 5.1.0、HTTPX 0.29.0、Google Auth 2.63.5、
+  Google API Client 2.204.1、Boto3 / Botocore 1.44.23、cryptography 51.0.1、
+  diff-cover 12.0.0、HTTPX2 / HTTPCore2 2.18.1 和 Ruff 0.17.7。直接依赖下限、
+  `uv.lock` 和由脚本生成的带哈希生产导出同步；未启用预发布解析，未独立覆盖
+  `pydantic-core`。Botocore 仍要求 `python-dateutil<3.0.0`，因此保留 2.9.0.post0。
+- 前端正常更新直接与传递依赖：Next.js / `@next/playwright` / `eslint-config-next`
+  到 16.5.1，next-intl 4.17.2，lucide-react 1.90.0，Playwright 1.66.0，
+  CodeMirror 4.25.14，PostCSS 8.5.34，tailwind-merge 3.7.3，`@types/node` 26.6.12；
+  `typescript-eslint` 解析到 8.75.0，`cross-spawn` 更新到 7.1.2。React 19.3.1 和
+  Tailwind 4.3.5 仍是最新稳定版。完整 npm 审计从 2 个传递依赖告警（1 low / 1 critical）
+  降到 0；npm 12.2.3 可以正常生成锁文件并执行 `npm ci`，`packageManager` 同步到 12.2.3。
+- Next.js 16.5.1 的 Turbopack 运行时让每个控制台首屏路由增加约 1.8 KB gzip。为保持既有
+  253 KiB 路由预算，`error.tsx` / `global-error.tsx` 的恢复界面改为复用已有的
+  `useRecoveryLocale`，并用普通 `/overview` 锚点替代 next-intl `Link`，移除错误边界
+  entry chunk 中重复的 next-intl 客户端导航 / provider 代码；41 个页面的生产构建仍通过，
+  最大首屏为 246180 bytes（限制 259072 bytes）。
+- TypeScript 6.0.3 保留，最新 `typescript-eslint` 8.75.0 仍要求
+  `>=4.8.4 <6.1.0`，TypeScript 7 不可用。ESLint 9.39.5 保留，React 7.37.5、
+  import 2.32.0 和 JSX accessibility 6.10.2 插件的 peer 上限仍为 ESLint 9；
+  不强制安装 ESLint 10，不使用 override 扩大 peer 范围。
+- Compose 的 PostgreSQL 更新到 `18.7-alpine3.25`，Redis 更新到
+  `8.12.2-alpine3.23`；Caddy 2.11.9 仍为最新稳定版。PostgreSQL 19.0 已发布，但现有
+  18 数据卷需要单独的[主版本数据迁移](https://www.postgresql.org/docs/current/upgrading.html)，
+  本轮继续使用 18 系列最新补丁。所有更新镜像均核对官方索引包含 Linux amd64 / arm64。
+- GitHub Actions 更新 setup-uv v10.4.2 和 setup-node v7.2.0，固定完整提交 SHA；
+  checkout v7.0.1、Docker Actions 的版本经发布 / tag 复核后保持当前稳定版。
+  Ruff hook 与 Ruff 0.17.7 对齐，pre-commit-hooks v6.0.0 和 pre-commit 4.7.0
+  仍为最新稳定版。
+- 旧插件所需的 Ubuntu 公共源 LibSSL 1.1 兼容包仍为 `1.1.1f-1ubuntu2.24`，
+  SHA-256 与仓库文件一致。
+- `uv run python scripts/check_baseline.py` 全部通过：后端 2618 项通过、1 项跳过、
+  126 个 subtest 通过，分支覆盖率 87.38%；分域测试 189 项通过、覆盖率 91.25%。
+  前端 7 项源码测试、162 项 Next 单元测试、lint、typecheck、生产构建和 41 页包体预算
+  通过。Python 与 npm 生产 / 完整依赖审计均未报告已知漏洞。
+- 在 Colima 的 arm64 与 x86_64 环境分别实际构建后端和前端镜像并运行
+  `docker compose up -d --wait`：两个架构的 Python 均为 3.15.3 普通 GIL，
+  PostgreSQL 18.7 readiness、Redis PING、后端 `/health` 200 和前端 `/login` 200
+  均通过；验证后已删除临时容器、数据卷和测试镜像。
 
 ## 全仓库稳定依赖更新（2026-11-26）
 

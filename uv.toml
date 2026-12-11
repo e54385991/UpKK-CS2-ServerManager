@@ -1,0 +1,5 @@
+# uv 0.13.14 still ships a managed-Python manifest from before CPython 3.15.3.
+# Pin the official uv manifest that contains 3.15.3 so `uv python install` and
+# `uv run --python 3.15.3` work from a clean checkout. Remove this override once
+# a released uv binary bundles 3.15.3 in its default manifest.
+python-downloads-json-url = "https://raw.githubusercontent.com/astral-sh/uv/d228b22887770685ad2c1110e4d07105c0e3026a/crates/uv-python-managed/download-metadata.json"

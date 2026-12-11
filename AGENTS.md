@@ -4,7 +4,7 @@ This repository hosts two applications:
 
 - **Backend** (repo root): a FastAPI + PostgreSQL + Redis management panel
   (`main.py`, `api/`, `modules/`, `services/`, `alembic/`).
-- **Frontend** (`frontend/`): a dedicated **Next.js 16.4.6** console that
+- **Frontend** (`frontend/`): a dedicated **Next.js 16.5.1** console that
   talks to the backend through a same-origin proxy. Use `frontend/AGENTS.md` for frontend-specific constraints.
   When changing Next.js behavior, consult only the relevant version-matched
   sections of `frontend/node_modules/next/dist/docs/` (Next 16 has breaking
@@ -13,7 +13,7 @@ This repository hosts two applications:
 # Python 运行时
 
 - 后端最低要求 **Python 3.15**，开发与主质量基线使用 `.python-version` 固定的
-  **CPython 3.15.2 正式版**（普通 GIL）。开发、CI 和生产 Docker 统一使用
+  **CPython 3.15.3 正式版**（普通 GIL）。开发、CI 和生产 Docker 统一使用
   Python 3.15 系列最新稳定补丁版，并同步精确版本和真实多架构摘要；不得使用
   alpha、beta、RC 或 free-threaded 构建。2026-10-12 的容器 RC 例外已结束，
   仅在带日期的历史验收记录中保留。
