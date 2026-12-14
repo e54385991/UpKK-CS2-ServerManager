@@ -24,13 +24,13 @@ backend through a same-origin proxy.
 | Area | Choice | Notes |
 | --- | --- | --- |
 | Framework | `next@16.5.1` (App Router, Turbopack) | Consult the matching bundled docs when changing Next.js behavior. |
-| UI runtime | `react`/`react-dom@19.3.1` | React Compiler-era; the `react-hooks` lint rules are strict. |
+| UI runtime | `react`/`react-dom@19.3.1` | React Compiler-era; the compiler is **not** enabled because its per-route output exceeds the 253 KiB budget. The `react-hooks` lint rules are strict. |
 | Language | `typescript@6.0.3` | Deliberate compatibility pin: the current `typescript-eslint` toolchain supports TypeScript `<6.1`, so TypeScript 7 is not yet usable. |
 | Styling | `tailwindcss@4.3.5` + `@tailwindcss/postcss` | v4 engine; design tokens live in `src/app/globals.css` under `@theme`. |
 | Lint | `eslint@9.39.5` + `eslint-config-next@16.5.1` | React, import, and JSX accessibility plugins currently declare peer support through ESLint 9. |
 | Icons | `lucide-react` | Import per-icon; never pass an icon **component** across the server→client boundary (see RSC rules). |
 | Package manager | `npm@12.2.3` | `package.json#packageManager` is shared by CI and Docker builds. |
-| Docker runtime | `node:26.15.0-alpine3.25` | Production image + CI use Node 26 LTS. |
+| Docker runtime | `node:26.15.0-alpine3.25` | Production image + CI use Node 26 LTS. `package.json#engines.node` requires `>=26.15.0`; keep it aligned with Docker and CI. |
 
 Dependencies are pinned to exact versions and committed with `package-lock.json`.
 Use the npm version declared in `packageManager` (`npm install --global npm@12.2.3`)
@@ -74,6 +74,20 @@ files thin.
 - Anything reading the request (cookies, headers) is dynamic. Server data access
   lives in `*/api.ts` module files marked `import "server-only"`.
 
+## Security headers and server errors
+
+- `next.config.ts` sets the CSP and baseline security headers for every route.
+  Caddy adds HSTS and the same basic headers at the edge but must **not** add a
+  second CSP: duplicate policies are intersected by browsers.
+- The CSP intentionally keeps `'unsafe-inline'` for scripts and styles. A
+  nonce policy requires every HTML response to be dynamically rendered, which
+  would break the static `/_not-found` shell. Revisit only after the Cache
+  Components acceptance gates pass and the proxy can attach a nonce to every
+  document response.
+- `src/instrumentation.ts` exports `onRequestError` and logs structured route
+  context without request headers, cookies, query strings or bodies. Do not add
+  secrets or raw request payloads to that log.
+
 ## Non-blocking navigation and Cache Components
 
 Console chrome lives in `src/app/[locale]/(console)/layout.tsx`. It renders the
@@ -101,7 +115,10 @@ builds use `CC_TEST_BUILD=1` plus `CC_CANDIDATE_BUILD=1`; only dedicated navigat
 builds may set `CC_EXPOSE_TEST_API=1`. Production and RSS builds never expose
 the testing API. See `instant-nav.rig.md` and
 `../docs/NEXT_CACHE_COMPONENTS_ACCEPTANCE.md`; short tests cannot clear the
-three-round 5% RSS gate.
+three-round 5% RSS gate. All current routes render dynamically because the root
+`RuntimeFooter` reads `/health` with `no-store` and pages read the session;
+`generateMetadata`'s request Host is not the sole cause, so do not remove it
+expecting static prerendering.
 
 Use the centralized `@/i18n/navigation` Link/router/pathname adapters and
 `PublicRoute` types derived from `next typegen`. Preserve default shared-shell

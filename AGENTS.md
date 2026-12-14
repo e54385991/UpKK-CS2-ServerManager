@@ -19,7 +19,7 @@ This repository hosts two applications:
   仅在带日期的历史验收记录中保留。
 - `pyproject.toml` 的 `requires-python`、Ruff / BasedPyright 目标、启动脚本、CI
   和部署文档须同步维护。Python 3.14 已退出支持范围；历史验收报告保留当时版本。
-- Pydantic 使用 `>=2.14.2,<3.0.0` 的正式版，移除旧的 3.14 / 3.15 beta 条件分支；
+- Pydantic 使用 `>=2.14.4,<3.0.0` 的正式版，移除旧的 3.14 / 3.15 beta 条件分支；
   `pydantic-core` 由 Pydantic 的精确依赖决定，不得独立覆盖或打开全局预发布解析。
   修改依赖后更新 `uv.lock`，通过 `uv run python scripts/export_requirements.py`
   重新生成带哈希的 `requirements.txt`，不得手工修改生成文件。
@@ -276,6 +276,9 @@ HTTP request.
 - 默认运行模式必须是生产：`DEBUG=False` 且 `RUN_MODE=production`。Dockerfile、默认
   Compose/1Panel Compose 和 `.env.example` 均遵循该默认；开发模式只能通过显式调试 Compose
   覆盖（`docker-compose.debug.yml`）或环境变量开启。
+- 前端安全响应头由 `frontend/next.config.ts` 统一设置，Caddy 只补 HSTS 与基础头，
+  不得重复 CSP（浏览器会取策略交集）。`frontend/package.json#engines.node`、Docker
+  和 CI 统一使用 Node.js `26.15.0`；React Compiler 在包体预算内未启用。
 - Docker 构建通过 `GIT_SHA` 与 `BUILD_TIME` 注入 `APP_GIT_SHA`、`APP_BUILD_TIME`；健康接口仅返回
   经过校验的 7 位短哈希和构建时间。控制台页脚展示前后端应用版本、短哈希和 UTC 构建时间，未知值
   必须显示为占位符，不能暴露任意环境变量内容。

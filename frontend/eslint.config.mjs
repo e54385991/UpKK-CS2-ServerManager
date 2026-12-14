@@ -3,7 +3,9 @@ import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 /**
  * Flat ESLint config. `eslint-config-next/core-web-vitals` already ships a flat
  * config array (Next plugin + React/hooks + import + jsx-a11y + the TypeScript
- * parser), so it is spread directly — no `FlatCompat` shim needed on ESLint 10.
+ * parser), so it is spread directly — no `FlatCompat` shim needed on ESLint 9.
+ * ESLint 10 stays out until eslint-plugin-import and eslint-plugin-jsx-a11y
+ * widen their peer ranges.
  */
 const eslintConfig = [
   ...nextCoreWebVitals,

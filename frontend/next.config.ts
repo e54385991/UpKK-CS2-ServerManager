@@ -29,6 +29,46 @@ const DEPLOYMENT_ID = [process.env.NEXT_DEPLOYMENT_ID, process.env.GIT_SHA]
   .find((value) => value && value !== "unknown");
 const isolatedCandidate = process.env.CC_TEST_BUILD === "1" && process.env.CC_CANDIDATE_BUILD === "1";
 
+// Next injects inline bootstrap scripts and React applies inline style
+// attributes, so a nonce-only policy would break the static /_not-found shell
+// and any future prerendered page. Keep `'unsafe-inline'` until the app has a
+// nonce-aware proxy for every HTML response; the remaining directives still
+// block external script injection, framing, base-tag rewrites and form POSTs.
+const SCRIPT_SRC =
+  process.env.NODE_ENV === "development"
+    ? "'self' 'unsafe-inline' 'unsafe-eval'"
+    : "'self' 'unsafe-inline'";
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "frame-src 'none'",
+  "form-action 'self'",
+  `script-src ${SCRIPT_SRC}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https: http:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "media-src 'self' blob:",
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+].join("; ");
+
+const SECURITY_HEADERS = [
+  { key: "Content-Security-Policy", value: CONTENT_SECURITY_POLICY },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  {
+    key: "Permissions-Policy",
+    value:
+      "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()",
+  },
+  // Ignored on plain HTTP; honored when the console is reached through TLS.
+  { key: "Strict-Transport-Security", value: "max-age=31536000" },
+];
+
 const nextConfig: NextConfig = {
   output: "standalone",
   deploymentId: DEPLOYMENT_ID,
@@ -58,8 +98,17 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: import.meta.dirname,
   },
+  images: {
+    // Tutorial screenshots use a version query string. They are served with
+    // `unoptimized`, but keep the pattern explicit so removing that prop does
+    // not turn Next 16's query-string check into a build-time 400.
+    localPatterns: [{ pathname: "/tutorial/**" }],
+  },
   logging: {
     fetches: { fullUrl: false },
+  },
+  async headers() {
+    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
   async rewrites() {
     return {

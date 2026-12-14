@@ -35,3 +35,22 @@ See `frontend/AGENTS.md` for stack, layout, and commands.
 浏览器回归覆盖两种语言的 404、错误后恢复且重新访问后端、新建服务器翻译；
 完整质量基线及生产模式、隔离 Alpine Compose 的最终结果见
 [依赖矩阵](DEPENDENCY_MATRIX.md)。
+
+## Next.js 16.5 审计与加固（2026-12-14）
+
+- 安全响应头：`next.config.ts` 对全部路由设置 CSP、`X-Content-Type-Options`、
+  `X-Frame-Options`、`Referrer-Policy`、`Permissions-Policy` 和 HSTS；Caddy 三个入口
+  同步 HSTS / 基础头并移除 `Server`。CSP 暂保留 `'unsafe-inline'`，nonce 方案会要求
+  所有 HTML 动态渲染并破坏静态 `/_not-found`，因此未启用。
+- 可观测性：`src/instrumentation.ts` 的 `onRequestError` 记录错误消息、digest、
+  方法、路径和路由分类，不记录请求头、cookie、查询串或 body。
+- 图片：教程截图补 `images.localPatterns` 的 `/tutorial/**` 规则，防止移除
+  `unoptimized` 后触发 Next 16 的本地图片查询串 400。
+- 引擎：`engines.node` 收紧到 `>=26.15.0`，与 Docker / CI / npm / `@types/node` 对齐。
+- React Compiler：按 16.5 稳定配置试启用，14 条路由超出 253 KiB 包体预算
+  （最大 265049 bytes），已回退；不提高既有预算。
+- 动态渲染复核：全站动态的主因是根布局 `RuntimeFooter` 的 `no-store` `/health`
+  请求和页面会话读取，不是仅 `generateMetadata` 的 `headers()`；保留请求 Host
+  派生的 `metadataBase` 以支持未配置 `PUBLIC_APP_URL` 的 LAN 访问。
+- 未采用 `forbidden.tsx` / `unauthorized.tsx`：`forbidden()` / `unauthorized()`
+  仍需实验性 `authInterrupts`，现有 proxy 重定向与页面降级已覆盖鉴权语义。

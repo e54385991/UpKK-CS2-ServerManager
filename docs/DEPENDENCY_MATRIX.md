@@ -7,8 +7,8 @@ Python 依赖约束由 `pyproject.toml` 声明，解析结果由 `uv.lock` 锁�
 | 类别 | 当前基线 | 维护方式 |
 | --- | --- | --- |
 | Python | 最低 3.15；开发 / CI / Docker 统一 3.15.3 正式版、普通 GIL | `.python-version`、Docker 精确版本及摘要、`pyproject.toml` 与带哈希生产导出同步 |
-| uv | Docker `0.13.14-alpine`（digest 钉死） | 只用于镜像构建，运行镜像不保留 uv |
-| FastAPI / Starlette | `>=0.167.0` / `>=1.10.0` | 保持上游兼容约束 |
+| uv | Docker `0.13.15-alpine`（digest 钉死） | 只用于镜像构建，运行镜像不保留 uv |
+| FastAPI / Starlette | `>=0.168.0` / `>=1.10.0` | 保持上游兼容约束 |
 | SQLAlchemy / SQLModel | `>=2.1.10` / `>=0.0.50` | PostgreSQL 主路径，短事务 |
 | PostgreSQL | Compose `18.7-alpine3.25` | 健康检查后启动，Alembic 自动升级 |
 | Redis | Compose `8.12.2-alpine3.23` | 保持 Redis 7 协议兼容，pipeline/MGET |
@@ -16,14 +16,69 @@ Python 依赖约束由 `pyproject.toml` 声明，解析结果由 `uv.lock` 锁�
 | HTTP | 生产 `httpx>=0.29.0` | 应用级共享 transport |
 | Starlette 测试客户端 | `httpx2>=2.18.1`（开发） | 仅用于测试兼容层 |
 | SSH | `asyncssh>=2.24.2` | 显式 lease 和连接池 |
-| Node.js | 26 LTS（Docker / CI `26.15.0`） | 前端镜像固定 Alpine 3.25 多架构摘要 |
+| Node.js | 26 LTS（Docker / CI `26.15.0`，`engines.node >=26.15.0`） | 前端镜像固定 Alpine 3.25 多架构摘要 |
 | npm | `12.2.3` | `frontend/package.json#packageManager` 为 Docker / CI 共用版本来源 |
-| 前端控制台 | Next.js 16.5.1、React 19.3.1、next-intl 4.17.2 | `frontend/package-lock.json`，TypeScript 6.0.3、ESLint 9.39.5 |
+| 前端控制台 | Next.js 16.5.1、React 19.3.1、next-intl 4.17.2、lucide-react 1.91.0、PostCSS 8.5.35 | `frontend/package-lock.json`，TypeScript 6.0.3、ESLint 9.39.5 |
 
 关键安全包当前下限为 `boto3>=1.44.23`、`cryptography>=51.0.1`、`webauthn>=3.0.1`。Dependabot 每周检查
-uv、npm（`frontend/`）、两个 Dockerfile、Docker Compose 和 GitHub Actions；补丁/次版本合并分组，主版本单独 PR。TypeScript 7 超出 `typescript-eslint` 当前支持范围；ESLint 10 超出 React、import 和 JSX accessibility 插件声明的 peer 支持范围，因此两项主版本仍保持忽略；架构检查使用 `grimp>=3.20,<4.0.0` 与 `import-linter>=2.17,<3.0.0`。
+uv、npm（`frontend/`）、两个 Dockerfile、Docker Compose 和 GitHub Actions；补丁/次版本合并分组，主版本单独 PR。TypeScript 7 超出 `typescript-eslint` 当前支持范围；ESLint 10 超出 React、import 和 JSX accessibility 插件声明的 peer 支持范围，因此两项主版本仍保持忽略；架构检查使用 `grimp>=3.21,<4.0.0` 与 `import-linter>=2.17,<3.0.0`。
 
 SQLModel `0.0.45` 起默认把普通 `datetime` 映射为要求带时区的 `UTCDateTime`（`TIMESTAMP WITH TIME ZONE`）。现有 Alembic schema 把这些列存为 naive UTC 的 `TIMESTAMP WITHOUT TIME ZONE`，因此表模型里的普通 `datetime` 字段都显式声明 `sa_type=DateTime(timezone=False)`，需要带时区的列继续使用 `sa_column=Column(DateTime(timezone=True))` 并配套迁移；`tests/test_postgresql_migrations.py` 会拒绝任何隐式 `UTCDateTime` 列并锁定带时区列清单。SQLModel 0.0.48 已放宽到 `SQLAlchemy<2.2.0`，当前锁定 SQLAlchemy 2.1.10；保留现有时区映射与 Alembic schema。
+
+## 稳定依赖更新与 Next.js 16.5 审计加固（2026-12-14）
+
+重新查询 PyPI、npm、Node.js、uv、GitHub Actions / pre-commit 和官方容器索引。
+CPython 3.15.3、Node.js 26.15.0 LTS、npm 12.2.3 已是当前最新稳定基线；
+PostgreSQL 18.7、Redis 8.12.2、Caddy 2.11.9 和 Node 镜像的 tag / digest 未变。
+[uv 升到 0.13.15](https://github.com/astral-sh/uv/releases/tag/0.13.15)，发布说明确认其
+受管清单已包含 CPython 3.15.3，因此删除根目录 `uv.toml` 的清单覆盖；Docker UV
+镜像固定新摘要 `sha256:14d8fbfc2f3c249911943790d7f287b1e13ca0dd7589fde92ff869898ce58b08`，
+CI 的 setup-uv 版本同步到 0.13.15。
+
+- Python 执行 `uv lock --upgrade`，FastAPI 0.167.0 → 0.168.0，grimp 3.20 → 3.21，
+  并更新 filelock 4.5.3、python-discovery 1.9.12、virtualenv 21.17.5；直接下限、
+  `uv.lock` 和脚本生成的 `requirements.txt` 同步，未启用预发布解析。
+- CPython 3.15.3 官方 Alpine 3.25 标签已重建，运行镜像摘要刷新为
+  `sha256:f45f653bdb4fe612ace86462b88f185fbcd54d2a000bff80be87fc09e1605732`；
+  Node 26.15.0、PostgreSQL 18.7、Redis 8.12.2、Caddy 2.11.9 的当前官方索引摘要
+  与仓库一致，无需变更。
+- 前端正常更新直接与传递依赖：lucide-react 1.90.0 → 1.91.0，PostCSS 8.5.34 →
+  8.5.35，`npm update` 刷新其余传递条目；npm 审计 0 漏洞。TypeScript 6.0.3 和
+  ESLint 9.39.5 保留，原因仍是 typescript-eslint `<6.1.0` 与 import / JSX
+  accessibility 插件的 ESLint 9 peer 上限。
+- `frontend/package.json#engines.node` 从 `>=20.9.0` 收紧到 `>=26.15.0`，与
+  Docker、CI、`packageManager` 和 `@types/node` 26.6.12 对齐。
+- GitHub Actions 与 pre-commit hook 复核后均为最新稳定版（checkout v7.0.1、
+  setup-uv v10.4.2、setup-node v7.2.0、Docker Actions、pre-commit-hooks v6.0.0、
+  Ruff hook 0.17.7），无需变更。
+
+Next.js 16.5 审计修复：
+
+- `frontend/next.config.ts` 增加统一安全响应头：CSP、nosniff、DENY framing、
+  Referrer-Policy、Permissions-Policy 和 HSTS；Caddy 三个入口同步 HSTS 与基础头
+  并移除 `Server`。CSP 暂保留 `'unsafe-inline'`（Next 内联启动脚本和 React 行内
+  style），nonce 方案要求所有 HTML 响应动态渲染，会破坏静态 `/_not-found` 外壳，
+  留待 Cache Components 验收后单独处理。
+- 新增 `frontend/src/instrumentation.ts` 的 `onRequestError`，以结构化 JSON 记录
+  错误消息、digest、方法、路径和路由分类，不记录请求头、cookie 或查询串。
+- 教程图片补上 `images.localPatterns` 的 `/tutorial/**` 规则，防止以后移除
+  `unoptimized` 时触发 Next 16 的本地图片查询串 400。
+- React Compiler 按 Next 16 稳定配置试启用并实测：14 条路由的 gzip 首屏超过
+  253 KiB 硬预算（最大 265049 bytes），因此回退，不提高既有预算。
+- 复核确认所有页面动态渲染的主因是根布局 `RuntimeFooter` 对 `/health` 的
+  `no-store` 请求以及各页面的会话读取，而不是仅 `generateMetadata` 的
+  `headers()`；因此未移除请求 Host 派生的 `metadataBase`（LAN 访问仍需它）。
+
+验证：`uv run python scripts/check_baseline.py` 全部通过；后端 2618 项通过、
+1 项跳过、126 个 subtest 通过，分支覆盖率 87.38%；分域测试 189 项通过、
+覆盖率 91.25%；前端 lint、typecheck、生产构建和 41 页包体预算通过，最大首屏
+246178 bytes（限制 259072）；Python 与 npm 审计均无已知漏洞。本地 Linux arm64
+实际构建后端 / 前端镜像并通过 `docker compose up -d --wait` 健康检查：
+Python 3.15.3 普通 GIL、PostgreSQL 18.7 readiness、Redis PING、后端 `/health`
+和前端 `/login` 均为 200；Caddy 边缘响应包含 CSP / HSTS 且移除 `Server`；
+Playwright Chromium 打开登录页无 CSP 或 console 错误。amd64 未在本机重建
+（Colima 数据盘空间不足），已核对官方多架构索引包含 amd64 / arm64，且 Python
+版本与上一轮 amd64 验证一致。
 
 ## 全仓库稳定依赖更新（2026-12-11）
 
@@ -34,6 +89,7 @@ Python 更新到 [CPython 3.15.3](https://www.python.org/downloads/release/pytho
 受管 Python 清单早于 CPython 3.15.3，仓库根目录的 `uv.toml` 因此把
 `python-downloads-json-url` 固定到包含 3.15.3 的官方 uv 清单提交，让干净环境中的
 `uv python install` / `uv run --python 3.15.3` 仍可下载；后续 uv 版本内置该清单后可删除。
+（2026-12-14：uv 0.13.15 已内置 CPython 3.15.3，该 `uv.toml` 已删除。）
 Python、Node 和 PostgreSQL 官方镜像同步到 Alpine 3.25，并重新固定包含 Linux amd64 / arm64
 的多架构摘要。
 
