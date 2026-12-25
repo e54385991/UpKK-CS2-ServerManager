@@ -4,7 +4,7 @@ This repository hosts two applications:
 
 - **Backend** (repo root): a FastAPI + PostgreSQL + Redis management panel
   (`main.py`, `api/`, `modules/`, `services/`, `alembic/`).
-- **Frontend** (`frontend/`): a dedicated **Next.js 16.5.1** console that
+- **Frontend** (`frontend/`): a dedicated **Next.js 16.5.3** console that
   talks to the backend through a same-origin proxy. Use `frontend/AGENTS.md` for frontend-specific constraints.
   When changing Next.js behavior, consult only the relevant version-matched
   sections of `frontend/node_modules/next/dist/docs/` (Next 16 has breaking
@@ -278,7 +278,7 @@ HTTP request.
   覆盖（`docker-compose.debug.yml`）或环境变量开启。
 - 前端安全响应头由 `frontend/next.config.ts` 统一设置，Caddy 只补 HSTS 与基础头，
   不得重复 CSP（浏览器会取策略交集）。`frontend/package.json#engines.node`、Docker
-  和 CI 统一使用 Node.js `26.15.0`；React Compiler 在包体预算内未启用。
+  和 CI 统一使用 Node.js `26.15.1`；React Compiler 在包体预算内未启用。
 - Docker 构建通过 `GIT_SHA` 与 `BUILD_TIME` 注入 `APP_GIT_SHA`、`APP_BUILD_TIME`；健康接口仅返回
   经过校验的 7 位短哈希和构建时间。控制台页脚展示前后端应用版本、短哈希和 UTC 构建时间，未知值
   必须显示为占位符，不能暴露任意环境变量内容。

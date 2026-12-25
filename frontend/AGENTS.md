@@ -1,6 +1,6 @@
 # This is NOT the Next.js you know
 
-This project uses **Next.js 16.5.1**, which has breaking changes versus older
+This project uses **Next.js 16.5.3**, which has breaking changes versus older
 Next.js — APIs, conventions, and file structure may differ from your training
 data. **When changing Next.js behavior** (for example routing, rendering,
 caching, or build/runtime configuration), read the relevant version-matched
@@ -23,14 +23,14 @@ backend through a same-origin proxy.
 
 | Area | Choice | Notes |
 | --- | --- | --- |
-| Framework | `next@16.5.1` (App Router, Turbopack) | Consult the matching bundled docs when changing Next.js behavior. |
+| Framework | `next@16.5.3` (App Router, Turbopack) | Consult the matching bundled docs when changing Next.js behavior. |
 | UI runtime | `react`/`react-dom@19.3.1` | React Compiler-era; the compiler is **not** enabled because its per-route output exceeds the 253 KiB budget. The `react-hooks` lint rules are strict. |
 | Language | `typescript@6.0.3` | Deliberate compatibility pin: the current `typescript-eslint` toolchain supports TypeScript `<6.1`, so TypeScript 7 is not yet usable. |
 | Styling | `tailwindcss@4.3.5` + `@tailwindcss/postcss` | v4 engine; design tokens live in `src/app/globals.css` under `@theme`. |
-| Lint | `eslint@9.39.5` + `eslint-config-next@16.5.1` | React, import, and JSX accessibility plugins currently declare peer support through ESLint 9. |
+| Lint | `eslint@9.39.5` + `eslint-config-next@16.5.3` | React, import, and JSX accessibility plugins currently declare peer support through ESLint 9. |
 | Icons | `lucide-react` | Import per-icon; never pass an icon **component** across the server→client boundary (see RSC rules). |
 | Package manager | `npm@12.2.3` | `package.json#packageManager` is shared by CI and Docker builds. |
-| Docker runtime | `node:26.15.0-alpine3.25` | Production image + CI use Node 26 LTS. `package.json#engines.node` requires `>=26.15.0`; keep it aligned with Docker and CI. |
+| Docker runtime | `node:26.15.1-alpine3.25` | Production image + CI use Node 26 LTS. `package.json#engines.node` requires `>=26.15.1`; keep it aligned with Docker and CI. |
 
 Dependencies are pinned to exact versions and committed with `package-lock.json`.
 Use the npm version declared in `packageManager` (`npm install --global npm@12.2.3`)
